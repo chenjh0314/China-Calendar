@@ -12,6 +12,18 @@
           "password": "Password (optional)",
           "update_interval": "Update interval (hours)"
         }
+      },
+      "reconfigure": {
+        "title": "Reconfigure China Calendar",
+        "description": "Change the subscription URL or parameters. Saving clears the old data and reloads automatically; entity IDs, dashboards and automations stay unchanged.",
+        "data": {
+          "url": "Calendar URL",
+          "name": "Name",
+          "verify_ssl": "Verify SSL certificate",
+          "username": "Username (optional)",
+          "password": "Password (optional)",
+          "update_interval": "Update interval (hours)"
+        }
       }
     },
     "error": {
@@ -20,7 +32,8 @@
       "unknown": "Unexpected error"
     },
     "abort": {
-      "already_configured": "This calendar URL is already configured"
+      "already_configured": "This calendar URL is already configured",
+      "reconfigure_successful": "Reconfiguration successful, calendar updated"
     }
   }
 }
