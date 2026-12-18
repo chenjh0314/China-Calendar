@@ -1,0 +1,38 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "添加中国日历",
+        "description": "需要一个 .ics 格式的日历订阅地址。集成会生成工作日与节假日两个日历，以及工作日判断和日期类型两个实体。",
+        "data": {
+          "url": "日历网址 (ICS URL)",
+          "name": "名称",
+          "verify_ssl": "验证 SSL 证书",
+          "username": "用户名（可选）",
+          "password": "密码（可选）",
+          "update_interval": "更新间隔（小时）"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "无法连接，请检查网址、网络与 SSL 证书设置",
+      "no_events": "地址可访问，但未解析到日历事件，请确认是有效的 ICS 文件",
+      "unknown": "发生未知错误"
+    },
+    "abort": {
+      "already_configured": "该日历网址已配置"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "is_workday": {
+        "name": "今天是否工作日"
+      }
+    },
+    "sensor": {
+      "day_type": {
+        "name": "今天日期类型"
+      }
+    }
+  }
+}
