@@ -128,3 +128,28 @@ def parse_ics(text: str) -> list[CalendarEvent]:
 
     _LOGGER.debug("Parsed %d events from ICS", len(events))
     return events
+
+
+def events_to_dict(events: list[CalendarEvent]) -> list[dict[str, str]]:
+    """Serialize parsed events into JSON-safe dicts for persistent caching."""
+    return [
+        {"summary": e.summary, "start": e.start.isoformat(), "end": e.end.isoformat()}
+        for e in events
+    ]
+
+
+def events_from_dict(items: list[dict[str, str]] | None) -> list[CalendarEvent]:
+    """Rebuild parsed events from cached JSON data; skip malformed entries."""
+    result: list[CalendarEvent] = []
+    for item in items or []:
+        try:
+            result.append(
+                CalendarEvent(
+                    summary=str(item["summary"]),
+                    start=date.fromisoformat(item["start"]),
+                    end=date.fromisoformat(item["end"]),
+                )
+            )
+        except (KeyError, TypeError, ValueError):
+            continue
+    return result
