@@ -12,6 +12,18 @@
           "password": "密码（可选）",
           "update_interval": "更新间隔（小时）"
         }
+      },
+      "reconfigure": {
+        "title": "重新设置中国日历",
+        "description": "修改订阅地址或参数。保存后会自动清除旧数据并重新加载，实体 ID、仪表盘和自动化无需改动。",
+        "data": {
+          "url": "日历网址 (ICS URL)",
+          "name": "名称",
+          "verify_ssl": "验证 SSL 证书",
+          "username": "用户名（可选）",
+          "password": "密码（可选）",
+          "update_interval": "更新间隔（小时）"
+        }
       }
     },
     "error": {
@@ -20,7 +32,8 @@
       "unknown": "发生未知错误"
     },
     "abort": {
-      "already_configured": "该日历网址已配置"
+      "already_configured": "该日历网址已配置",
+      "reconfigure_successful": "重新设置成功，日历已更新"
     }
   }
 }
