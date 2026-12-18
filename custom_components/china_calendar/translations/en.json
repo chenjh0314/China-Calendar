@@ -1,0 +1,26 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add China Calendar",
+        "description": "An .ics calendar subscription URL is required. The integration creates a workday and a holiday calendar, plus a workday sensor and a day-type sensor.",
+        "data": {
+          "url": "Calendar URL",
+          "name": "Name",
+          "verify_ssl": "Verify SSL certificate",
+          "username": "Username (optional)",
+          "password": "Password (optional)",
+          "update_interval": "Update interval (hours)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect. Check the URL, network and SSL certificate settings.",
+      "no_events": "The URL is reachable but no events were parsed. Make sure it is a valid ICS file.",
+      "unknown": "Unexpected error"
+    },
+    "abort": {
+      "already_configured": "This calendar URL is already configured"
+    }
+  }
+}
