@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import date, timedelta
 import logging
 from typing import Any
 
@@ -11,6 +11,7 @@ import aiohttp
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import (
@@ -24,9 +25,12 @@ from .const import (
     KEYWORD_HOLIDAY,
     KEYWORD_WORKDAY,
 )
-from .ics_parser import CalendarEvent, parse_ics
+from .ics_parser import CalendarEvent, events_from_dict, events_to_dict, parse_ics
 
 _LOGGER = logging.getLogger(__name__)
+
+STORAGE_VERSION = 1
+STORAGE_KEY_PREFIX = f"{DOMAIN}."
 
 
 class ChinaCalendarCoordinator(DataUpdateCoordinator[list[CalendarEvent]]):
@@ -35,6 +39,11 @@ class ChinaCalendarCoordinator(DataUpdateCoordinator[list[CalendarEvent]]):
     Data is a flat list of CalendarEvent. Splitting into workday/holiday
     calendars and judging "today" is done by the entities, always against the
     latest parsed data.
+
+    Parsed events are persisted to HA's storage so that a network failure —
+    including one during startup — falls back to the last good data instead of
+    leaving the calendar empty or the entities unavailable. Holiday and makeup
+    workday schedules change only once a year, so cached data stays valid.
     """
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -54,6 +63,9 @@ class ChinaCalendarCoordinator(DataUpdateCoordinator[list[CalendarEvent]]):
         self.verify_ssl: bool = entry.data.get(CONF_VERIFY_SSL, True)
         self.username: str | None = entry.data.get(CONF_USERNAME) or None
         self.password: str | None = entry.data.get(CONF_PASSWORD) or None
+        self._store: Store[dict[str, Any]] = Store(
+            hass, STORAGE_VERSION, f"{STORAGE_KEY_PREFIX}{entry.entry_id}"
+        )
 
     async def _async_fetch(self) -> str:
         """Fetch raw ICS text from the configured URL."""
@@ -65,27 +77,63 @@ class ChinaCalendarCoordinator(DataUpdateCoordinator[list[CalendarEvent]]):
             response.raise_for_status()
             return await response.text(encoding="utf-8", errors="replace")
 
+    async def _async_load_cache(self) -> list[CalendarEvent] | None:
+        """Read persisted events from disk, ignoring stale data from another URL."""
+        try:
+            cached = await self._store.async_load()
+        except Exception as err:  # noqa: BLE001 - cache is best-effort
+            _LOGGER.warning("Failed to load China Calendar cache: %s", err)
+            return None
+        if not isinstance(cached, dict) or cached.get("url") != self.url:
+            return None
+        events = events_from_dict(cached.get("events"))
+        if not events:
+            return None
+        _LOGGER.info("Loaded %d cached China Calendar events", len(events))
+        return events
+
+    async def _async_save_cache(self, events: list[CalendarEvent]) -> None:
+        """Persist successfully parsed events to disk (best-effort)."""
+        try:
+            await self._store.async_save(
+                {"url": self.url, "events": events_to_dict(events)}
+            )
+        except Exception as err:  # noqa: BLE001 - cache is best-effort
+            _LOGGER.warning("Failed to save China Calendar cache: %s", err)
+
     async def _async_update_data(self) -> list[CalendarEvent]:
-        """Fetch and parse the calendar. Keep previous data on failure."""
+        """Fetch and parse the calendar, falling back to cached data on failure.
+
+        Returns cached data on any fetch/parse failure so the coordinator keeps
+        last_update_success=True and the entities stay available. Only when no
+        cache exists at all (e.g. first setup with an unreachable URL) does it
+        raise UpdateFailed, which makes HA retry the setup.
+        """
         try:
             text = await self._async_fetch()
-        except Exception as err:  # noqa: BLE001 - surface as UpdateFailed
-            if self.data:
+            events = parse_ics(text)
+            if not events:
+                raise ValueError("no calendar events parsed")
+        except Exception as err:  # noqa: BLE001 - surface as UpdateFailed if no cache
+            cached = self.data
+            source = "memory"
+            if not cached:
+                cached = await self._async_load_cache()
+                source = "disk"
+            if cached:
                 _LOGGER.warning(
-                    "Failed to refresh China Calendar (%s), keeping %d cached events: %s",
+                    "Failed to refresh China Calendar (%s), using %d cached events "
+                    "from %s: %s",
                     self.url,
-                    len(self.data),
+                    len(cached),
+                    source,
                     err,
                 )
-                return self.data
+                self.data = cached
+                return cached
             raise UpdateFailed(f"Cannot fetch calendar {self.url}: {err}") from err
 
-        events = parse_ics(text)
-        if not events:
-            if self.data:
-                _LOGGER.warning("No events parsed from %s, keeping cached data", self.url)
-                return self.data
-            raise UpdateFailed(f"No calendar events found in {self.url}")
+        await self._async_save_cache(events)
         return events
 
 
