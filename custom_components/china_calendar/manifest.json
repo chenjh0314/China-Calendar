@@ -4,7 +4,7 @@
   "codeowners": ["@chenjh0314"],
   "config_flow": true,
   "dependencies": [],
-  "documentation": "https://github.com/chenjh0314/chinese-calender",
+  "documentation": "https://github.com/chenjh0314/China-Calendar",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
   "requirements": [],
