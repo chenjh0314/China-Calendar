@@ -1,0 +1,12 @@
+{
+  "domain": "china_calendar",
+  "name": "China Calendar",
+  "codeowners": ["@chenjh0314"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/chenjh0314/chinese-calender",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "requirements": [],
+  "version": "1.0.0"
+}
